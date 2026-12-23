@@ -4,7 +4,7 @@
 
 ## English
 
-A kaiHEN plugin for Nintendo Switch 2 that lets AI assistants (Grok, Claude) and scripts reach the console over the local network, even while a game is running.
+A kaiHEN plugin for Nintendo Switch 2 that lets AI assistants (Grok, Claude or any other) and scripts have full access to the console, even while a game is running.
 
 > **Security warning:** there is **no password or token**. Any device on your local network can read, write, rename and **delete** files on the SD card and load code modules. Use it only on a network you trust, never expose port 8765 to the internet, and remove the plugin when you are not using it.
 
@@ -51,7 +51,7 @@ v1.0.0 is the first official release. The same code, numbered 0.4.0, was tested 
 
 ## Português
 
-Plugin para kaiHEN no Nintendo Switch 2 que dá a assistentes de IA (Grok, Claude) e scripts acesso ao console pela rede local, inclusive com jogo aberto.
+Plugin para kaiHEN no Nintendo Switch 2 que dá a assistentes de IA (Grok, Claude ou qualquer outra) e scripts acesso total ao console, inclusive com jogo aberto.
 
 > **Aviso de segurança:** **não há senha nem token**. Qualquer aparelho da sua rede local pode ler, gravar, renomear e **apagar** arquivos no cartão SD e carregar módulos de código. Use só em rede de confiança, nunca abra a porta 8765 para a internet e remova o plugin quando não estiver usando.
 
