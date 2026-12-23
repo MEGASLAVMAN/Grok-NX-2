@@ -41,7 +41,11 @@ Video and audio use separate connections, so they are not guaranteed to be in sy
 devkitPro with libounce, then `sh build.sh`.
 
 ### Status
-v1.0.0 is the first official release. The same code, numbered 0.4.0, was tested on firmware 23.0.1 with kaiHEN 20261201.1: status, file operations, MCP, module reload, screenshot, audio, and live view with audio while a game was running (about 9 fps).
+v1.0.0 is the first official release. The same code, numbered 0.4.0, was tested on firmware 23.0.1 with kaiHEN 20261201.1:
+- MCP with all 8 tools (`status`, `list_files`, `read_file`, `write_file`, `delete`, `rename`, `screenshot`, `reload_module`)
+- hot reload of `module.elf` without rebooting
+- `/audio` in real time, clean sound
+- `/stream` and `/audio` at the same time during a Mugen-NX2 match, about 9 fps
 
 ## Português
 
@@ -82,7 +86,11 @@ Imagem e som vão em conexões separadas, então a sincronia não é garantida. 
 devkitPro com libounce, depois `sh build.sh`.
 
 ### Situação
-A v1.0.0 é a primeira versão oficial. O mesmo código, numerado 0.4.0, foi testado no firmware 23.0.1 com kaiHEN 20261201.1: status, operações de arquivo, MCP, recarga do módulo, print, som, e ao vivo com som durante um jogo (cerca de 9 fps).
+A v1.0.0 é a primeira versão oficial. O mesmo código, numerado 0.4.0, foi testado no firmware 23.0.1 com kaiHEN 20261201.1:
+- MCP com as 8 ferramentas (`status`, `list_files`, `read_file`, `write_file`, `delete`, `rename`, `screenshot`, `reload_module`)
+- recarga do `module.elf` sem reiniciar o console
+- `/audio` em tempo real, som limpo
+- `/stream` e `/audio` ao mesmo tempo numa luta do Mugen-NX2, cerca de 9 fps
 
 ---
 Credits / Créditos: kaiHEN, [OunceDVR](https://github.com/calbeeb/OunceDVR) (MIT). Use at your own risk / Use por sua conta e risco.
