@@ -1,0 +1,5 @@
+memcpy memmove memset memcmp memchr strlen strnlen strcmp strncmp strcasecmp strchr strrchr strstr strncpy
+snprintf vsnprintf sscanf strtol strtoul strtoll strtoull atoi qsort
+malloc free calloc realloc memalign abort
+fopen fclose fread fwrite fseek ftell fflush fputs fputc fprintf fgets remove rename mkdir stat opendir readdir closedir
+socket connect bind listen accept send recv sendto recvfrom close shutdown setsockopt select poll fcntl inet_pton

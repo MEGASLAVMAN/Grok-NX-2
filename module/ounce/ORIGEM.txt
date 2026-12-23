@@ -1,0 +1,1 @@
+poc_tipc.h, nv12_jpeg.h e s2_audio.h (adaptado para C++, com parada por etapa): OunceDVR (https://github.com/calbeeb/OunceDVR, commit cdcbd72), licenca MIT ao lado.
