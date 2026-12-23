@@ -18,7 +18,7 @@ Tested on firmware 23.0.1 with kaiHEN 20261201.1, on the same code numbered 0.4.
 Known limits: no password or token; upload can still overwrite files inside `/atmosphere` and `/kaihen`; no controller input.
 
 ### 0.3.5 — pre-release
-Screenshot and live view from a reloadable capture module, game audio at `/audio` (experimental), live view up to 10 fps.
+Screenshot and live view from a reloadable capture module, game audio at `/audio`, live view up to 10 fps.
 
 ## Português
 
@@ -36,4 +36,4 @@ Testado no firmware 23.0.1 com kaiHEN 20261201.1, no mesmo código numerado 0.4.
 Limites conhecidos: sem senha nem token; o envio ainda pode sobrescrever arquivos dentro de `/atmosphere` e `/kaihen`; sem controle do console.
 
 ### 0.3.5 — pré-lançamento
-Print e ao vivo por um módulo de captura recarregável, som do jogo em `/audio` (experimental), ao vivo até 10 fps.
+Print e ao vivo por um módulo de captura recarregável, som do jogo em `/audio`, ao vivo até 10 fps.
