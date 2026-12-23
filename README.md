@@ -43,7 +43,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the version history.
 devkitPro with libounce, then `sh build.sh`.
 
 ### Status
-v1.0.0 is the first official release. The same code, numbered 0.4.0, was tested on firmware 23.0.1 with kaiHEN 20261201.1:
+v1.0.0 is the first official release. Tested on firmware 23.0.1 with kaiHEN 20261201.1:
 - MCP with all 8 tools (`status`, `list_files`, `read_file`, `write_file`, `delete`, `rename`, `screenshot`, `reload_module`)
 - hot reload of `module.elf` without rebooting
 - `/audio` in real time, clean sound
@@ -90,7 +90,7 @@ Histórico de versões em [CHANGELOG.md](CHANGELOG.md).
 devkitPro com libounce, depois `sh build.sh`.
 
 ### Situação
-A v1.0.0 é a primeira versão oficial. O mesmo código, numerado 0.4.0, foi testado no firmware 23.0.1 com kaiHEN 20261201.1:
+A v1.0.0 é a primeira versão oficial. Testada no firmware 23.0.1 com kaiHEN 20261201.1:
 - MCP com as 8 ferramentas (`status`, `list_files`, `read_file`, `write_file`, `delete`, `rename`, `screenshot`, `reload_module`)
 - recarga do `module.elf` sem reiniciar o console
 - `/audio` em tempo real, som limpo

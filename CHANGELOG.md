@@ -13,7 +13,7 @@ First official release. Same code as 0.4.0 with the version number changed.
 - The `/hello` test route used to check hot reload is not in the production module
 - Plugin installs as `/kaihen/plugins/grok-loader.nso`; remove the old `grok-bridge.nso`
 
-Tested on firmware 23.0.1 with kaiHEN 20261201.1, on the same code numbered 0.4.0: the 8 MCP tools, hot reload of `module.elf` without rebooting, `/audio` in real time with clean sound, and `/stream` plus `/audio` together during a Mugen-NX2 match (about 9 fps).
+Tested on firmware 23.0.1 with kaiHEN 20261201.1: the 8 MCP tools, hot reload of `module.elf` without rebooting, `/audio` in real time with clean sound, and `/stream` plus `/audio` together during a Mugen-NX2 match (about 9 fps).
 
 Known limits: no password or token; upload can still overwrite files inside `/atmosphere` and `/kaihen`; no controller input.
 
@@ -31,7 +31,7 @@ Primeira versão oficial. Mesmo código da 0.4.0, só com o número trocado.
 - A rota de teste `/hello`, usada para conferir o hot-reload, não está no módulo de produção
 - O plugin é instalado em `/kaihen/plugins/grok-loader.nso`; remova o `grok-bridge.nso` antigo
 
-Testado no firmware 23.0.1 com kaiHEN 20261201.1, no mesmo código numerado 0.4.0: as 8 ferramentas MCP, recarga do `module.elf` sem reiniciar, `/audio` em tempo real com som limpo, e `/stream` junto com `/audio` numa luta do Mugen-NX2 (cerca de 9 fps).
+Testado no firmware 23.0.1 com kaiHEN 20261201.1: as 8 ferramentas MCP, recarga do `module.elf` sem reiniciar, `/audio` em tempo real com som limpo, e `/stream` junto com `/audio` numa luta do Mugen-NX2 (cerca de 9 fps).
 
 Limites conhecidos: sem senha nem token; o envio ainda pode sobrescrever arquivos dentro de `/atmosphere` e `/kaihen`; sem controle do console.
 
