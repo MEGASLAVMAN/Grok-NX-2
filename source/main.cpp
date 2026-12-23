@@ -6,7 +6,6 @@
 #include <malloc.h>
 #include "http.hpp"
 
-#define GB_VERSION "0.3.5"
 #define GB_PORT 8765
 #define GB_DIR "sdmc:/kaihen/plugins/grok-bridge"
 #define GB_LOG GB_DIR "/grok-bridge.log"
@@ -325,7 +324,7 @@ std::string statusJson() {
     svcGetInfo(&used, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0);
     char out[420];
     snprintf(out, sizeof out,
-             "{\"ok\":true,\"plugin\":\"grok-bridge\",\"version\":\"" GB_VERSION "\",\"running_application\":\"%016llX\","
+             "{\"ok\":true,\"plugin\":\"Grok NX 2\",\"version\":\"" GB_VERSION "\",\"running_application\":\"%016llX\","
              "\"console_uptime_s\":%llu,\"plugin_uptime_s\":%llu,\"plugin_memory_total\":%llu,\"plugin_memory_used\":%llu,\"stream_fps\":%d,\"capture_ms\":%d}",
              (unsigned long long)runningApplication(), (unsigned long long)seconds(),
              (unsigned long long)(seconds() - g_started), (unsigned long long)total, (unsigned long long)used, g_streamMeasuredFps, g_captureMs);
@@ -393,7 +392,7 @@ int main(int, char**) {
     cfg.num_bsd_sessions = 3;
     cfg.bsd_service_type = BsdServiceType_System;
     Result netRc = socketInitialize(&cfg);
-    gb::logLine("grok-bridge " GB_VERSION " iniciado (fs 0x%X, rede 0x%X)", fsRc, netRc);
+    gb::logLine("Grok NX 2 " GB_VERSION " iniciado (fs 0x%X, rede 0x%X)", fsRc, netRc);
     if (R_SUCCEEDED(netRc)) {
         serverLoop();
         socketExit();

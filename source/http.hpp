@@ -14,9 +14,13 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #ifndef GB_ROOT
 #define GB_ROOT "sdmc:"
+#endif
+#ifndef GB_VERSION
+#define GB_VERSION "0.4.0"
 #endif
 #define GB_DEFAULT_LOG "/switch/Mugen-NX2/log.txt"
 #ifndef MSG_NOSIGNAL
@@ -57,6 +61,8 @@ std::string moduleInfo();
 bool moduleRoute(const char* method, const char* url, const char* query, char* out, size_t cap, bool quiet, int& status, const char*& type, size_t& size);
 
 static char g_buf[0x8000];
+// resposta de modulo na thread do servidor (rotas e MCP usam a mesma)
+static char g_reply[0x100000];
 // medidas do ultimo segundo de stream, mostradas no /status
 static volatile int g_streamMeasuredFps = 0, g_captureMs = 0;
 inline long long nowMs() {
@@ -184,9 +190,21 @@ inline void makeParents(const std::string& full) {
         mkdir(full.substr(0, i).c_str(), 0777);
 }
 
+// troca full por tmp sem perder o antigo se algo falhar
+inline bool replaceFile(const std::string& tmp, const std::string& full) {
+    const std::string bak = full + ".gbbak";
+    struct stat st {};
+    remove(bak.c_str());
+    const bool had = stat(full.c_str(), &st) == 0;
+    if (had && rename(full.c_str(), bak.c_str()) != 0) return false;
+    const bool ok = rename(tmp.c_str(), full.c_str()) == 0;
+    if (had) { if (ok) remove(bak.c_str()); else rename(bak.c_str(), full.c_str()); }
+    return ok;
+}
+
 // grava em .gbtmp e so troca quando chegou tudo; o antigo fica em .gbbak ate a troca dar certo
 inline void putFile(int fd, const std::string& path, long long len, const char* extra, size_t extraLen, bool expect) {
-    std::string full = sdPath(path), tmp = full + ".gbtmp", bak = full + ".gbbak";
+    std::string full = sdPath(path), tmp = full + ".gbtmp";
     struct stat st {};
     if (len < 0) return fail(fd, "411 Length Required", "falta Content-Length");
     if (stat(full.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) return fail(fd, "400 Bad Request", "destino e uma pasta");
@@ -203,15 +221,7 @@ inline void putFile(int fd, const std::string& path, long long len, const char* 
         got += n;
     }
     ok = (fclose(f) == 0) && ok;
-    if (ok) {
-        remove(bak.c_str());
-        bool had = stat(full.c_str(), &st) == 0;
-        if (had) ok = rename(full.c_str(), bak.c_str()) == 0;
-        if (ok) {
-            ok = rename(tmp.c_str(), full.c_str()) == 0;
-            if (had) { if (ok) remove(bak.c_str()); else rename(bak.c_str(), full.c_str()); }
-        }
-    }
+    ok = ok && replaceFile(tmp, full);
     if (!ok) { remove(tmp.c_str()); return fail(fd, "500 Internal Server Error", "envio incompleto ou destino em uso"); }
     logLine("gravado %s (%lld bytes)", full.c_str(), got);
     reply(fd, "200 OK", "{\"ok\":true,\"size\":" + std::to_string(got) + "}");
@@ -311,6 +321,30 @@ inline void audioLoop(int fd) {
     moduleRoute("GET", "/audio/close", "", pcm, sizeof pcm, false, status, type, size);
 }
 
+#include "mcp.hpp"
+
+// corpo do POST /mcp (ate 256 KB)
+inline void mcpRequest(int fd, const std::string& h, const char* extra, size_t extraLen) {
+    const std::string cl = headerValue(h, "Content-Length");
+    const long long len = cl.empty() ? -1 : strtoll(cl.c_str(), nullptr, 10);
+    if (len < 0) return fail(fd, "411 Length Required", "falta Content-Length");
+    if (len > 0x40000) return fail(fd, "413 Content Too Large", "max 256 KB; para arquivo grande use POST /file");
+    std::string body(extra, extraLen < static_cast<size_t>(len) ? extraLen : static_cast<size_t>(len));
+    if (!strcasecmp(headerValue(h, "Expect").c_str(), "100-continue")) sendStr(fd, "HTTP/1.1 100 Continue\r\n\r\n");
+    const long long deadline = nowMs() + 15000;
+    while (body.size() < static_cast<size_t>(len)) {
+        const size_t left = static_cast<size_t>(len) - body.size();
+        const ssize_t n = nowMs() > deadline ? -1 : recv(fd, g_buf, left < sizeof g_buf ? left : sizeof g_buf, 0);
+        if (n <= 0) return fail(fd, "400 Bad Request", "corpo incompleto");
+        body.append(g_buf, n);
+    }
+    int status = 200;
+    const std::string out = mcpHandle(body, headerValue(h, "MCP-Protocol-Version") >= "2026", status);
+    head(fd, status == 200 ? "200 OK" : status == 202 ? "202 Accepted" : status == 404 ? "404 Not Found" : "400 Bad Request",
+         "application/json", static_cast<long long>(out.size()));
+    sendStr(fd, out);
+}
+
 // true = o socket passou para a thread do stream
 inline bool handle(int fd) {
     static char req[0x2000];
@@ -353,14 +387,13 @@ inline bool handle(int fd) {
     if (blocked && gameRunning()) return fail(fd, "409 Conflict", "bloqueado: ha um jogo aberto"), false;
     // o modulo pode trocar qualquer outra rota, menos as de recuperacao (/status /file /reload /unload /module)
     if (url != "/file") {
-        static char out[0x100000];
         int status = 0;
         const char* type = nullptr;
         size_t size = 0;
         if (url.rfind("/audio/", 0) == 0) return fail(fd, "404 Not Found", "rota interna"), false;
-        if (url != "/stream" && url != "/audio" && moduleRoute(method.c_str(), url.c_str(), query.c_str(), out, sizeof out, false, status, type, size)) {
+        if (url != "/stream" && url != "/audio" && moduleRoute(method.c_str(), url.c_str(), query.c_str(), g_reply, sizeof g_reply, false, status, type, size)) {
             head(fd, (std::to_string(status) + (status < 400 ? " OK" : " Error")).c_str(), type, static_cast<long long>(size));
-            sendAll(fd, out, size);
+            sendAll(fd, g_reply, size);
             return false;
         }
     }
@@ -385,13 +418,23 @@ inline bool handle(int fd) {
         if (startStream(fd, fps <= 0 ? 2 : fps > 10 ? 10 : static_cast<int>(fps), shot)) return true;
         return fail(fd, "503 Service Unavailable", "ja existe um stream aberto"), false;
     }
+    if (url == "/mcp") {
+        if (method != "POST") return fail(fd, "405 Method Not Allowed", "use POST"), false;
+        return mcpRequest(fd, h, end + 4, used - (end + 4 - req)), false;
+    }
+    if (method == "POST" && (url == "/delete" || url == "/rename")) {
+        std::string error;
+        const int status = url == "/delete" ? removePath(path, error) : renamePath(path, param(query, "to"), error);
+        if (status == 200) return reply(fd, "200 OK", "{\"ok\":true}"), false;
+        return fail(fd, status == 403 ? "403 Forbidden" : status == 404 ? "404 Not Found" : "409 Conflict", error.c_str()), false;
+    }
     if (method == "POST" && url == "/file") {
         if (path.empty()) return fail(fd, "400 Bad Request", "falta path"), false;
         std::string cl = headerValue(h, "Content-Length");
         return putFile(fd, path, cl.empty() ? -1 : strtoll(cl.c_str(), nullptr, 10), end + 4,
                        used - (end + 4 - req), strcasecmp(headerValue(h, "Expect").c_str(), "100-continue") == 0), false;
     }
-    fail(fd, "404 Not Found", "rota: /reload /unload /module /status /files /file /logs /screenshot /stream /audio /audio-test /capture-test /capture-shared-test /system /input /grc-test /jit-test");
+    fail(fd, "404 Not Found", "rota: /reload /unload /module /status /files /file /logs /delete /rename /mcp /screenshot /stream /audio /audio-test /capture-test /capture-shared-test /system /input /grc-test /jit-test");
     return false;
 }
 

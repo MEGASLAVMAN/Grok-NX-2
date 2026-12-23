@@ -17,7 +17,7 @@ constexpr u32 kSlots = 3, kBitmap = 0x1000;
 
 void logf(const char* what, Result rc = 0, u32 ipc = 0) {
     char t[128];
-    snprintf(t, sizeof t, "tela: %s rc=0x%X ipc=0x%X", what, rc, ipc);
+    snprintf(t, sizeof t, "%s rc=0x%X ipc=0x%X", what, rc, ipc);
     gb_log(t);
 }
 
@@ -330,7 +330,7 @@ int audioRoute(GbRequest* r) {
 }
 }  // namespace
 
-GB_EXPORT int gb_module_init(void) { gb_log("tela: modulo carregado"); return 0; }
+GB_EXPORT int gb_module_init(void) { gb_log("modulo carregado"); return 0; }
 
 GB_EXPORT int gb_module_handle(GbRequest* r) {
     if (!strcmp(r->path, "/audio-test")) return audioTest(r);
