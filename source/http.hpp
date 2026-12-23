@@ -20,7 +20,7 @@
 #define GB_ROOT "sdmc:"
 #endif
 #ifndef GB_VERSION
-#define GB_VERSION "0.4.0"
+#define GB_VERSION "1.0.0"
 #endif
 #define GB_DEFAULT_LOG "/switch/Mugen-NX2/log.txt"
 #ifndef MSG_NOSIGNAL
