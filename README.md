@@ -24,7 +24,7 @@ Video and audio use separate connections, so they are not guaranteed to be in sy
 
 ### Install
 1. Copy `grok-loader.nso` to `/kaihen/plugins/grok-loader.nso`.
-2. Copy `tela.elf` to `/kaihen/grok/module.elf`.
+2. Copy `module.elf` to `/kaihen/grok/module.elf`.
 3. Reboot the Switch and run kaiHEN.
 
 ### Build
@@ -55,7 +55,7 @@ Imagem e som vão em conexões separadas, então a sincronia não é garantida. 
 
 ### Instalação
 1. Copie `grok-loader.nso` para `/kaihen/plugins/grok-loader.nso`.
-2. Copie `tela.elf` para `/kaihen/grok/module.elf`.
+2. Copie `module.elf` para `/kaihen/grok/module.elf`.
 3. Reinicie o Switch e rode o kaiHEN.
 
 ### Compilar
