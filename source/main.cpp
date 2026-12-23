@@ -1,4 +1,4 @@
-// grok-bridge: plugin do kaiHEN (Switch 2) com API HTTP na rede local, porta 8765.
+// Grok NX 2 (grok-loader): plugin do kaiHEN (Switch 2) com API HTTP na rede local, porta 8765.
 #include <switch.h>
 #include "../kaihen/include/kaihen/plugin.h"
 #include <sys/select.h>

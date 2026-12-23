@@ -37,6 +37,8 @@ Video and audio use separate connections, so they are not guaranteed to be in sy
 
 **Coming from 0.3.x:** remove the old `grok-bridge.nso` (both in `/kaihen/plugins/` and in `/kaihen/plugins/grok-bridge/`), or two plugins will fight for port 8765. The log is still written to `/kaihen/plugins/grok-bridge/grok-bridge.log`.
 
+See [CHANGELOG.md](CHANGELOG.md) for the version history.
+
 ### Build
 devkitPro with libounce, then `sh build.sh`.
 
@@ -81,6 +83,8 @@ Imagem e som vão em conexões separadas, então a sincronia não é garantida. 
 3. Reinicie o Switch e rode o kaiHEN.
 
 **Vindo da 0.3.x:** remova o `grok-bridge.nso` antigo (em `/kaihen/plugins/` e em `/kaihen/plugins/grok-bridge/`), senão dois plugins disputam a porta 8765. O log continua em `/kaihen/plugins/grok-bridge/grok-bridge.log`.
+
+Histórico de versões em [CHANGELOG.md](CHANGELOG.md).
 
 ### Compilar
 devkitPro com libounce, depois `sh build.sh`.
