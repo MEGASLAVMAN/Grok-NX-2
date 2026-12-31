@@ -20,7 +20,7 @@
 #define GB_ROOT "sdmc:"
 #endif
 #ifndef GB_VERSION
-#define GB_VERSION "1.0.0"
+#define GB_VERSION "1.0.1"
 #endif
 #define GB_DEFAULT_LOG "/switch/Mugen-NX2/log.txt"
 #ifndef MSG_NOSIGNAL
@@ -38,6 +38,7 @@ unsigned capture(int slot, const void** data, size_t* size);
 bool startStream(int fd, int fps, const std::string& query);
 bool startAudio(int fd);
 bool streamStopping();
+void streamResume();  // libera novos streams depois de parar os atuais
 void sleepMs(int ms);
 // prototipo do auto-reload: mapeia e chama uma funcao gerada em tempo de execucao
 std::string jitTestJson();
@@ -61,6 +62,23 @@ std::string moduleInfo();
 bool moduleRoute(const char* method, const char* url, const char* query, char* out, size_t cap, bool quiet, int& status, const char*& type, size_t& size);
 
 static char g_buf[0x8000];
+// contadores do batimento; so a thread do servidor mexe neles
+struct NetStats { unsigned requests = 0, errors = 0, restarts = 0, inARow = 0; int lastErrno = 0; };
+static NetStats g_net;
+// registra a falha de rede; repeticoes iguais so a cada 30 s, para nao encher o log
+inline void netError(const char* what) {
+    const int e = errno;
+    static const char* last = nullptr;
+    static int lastE = 0;
+    static time_t at = 0;
+    const time_t now = time(nullptr);
+    g_net.errors++;
+    g_net.inARow++;
+    g_net.lastErrno = e;
+    if (what == last && e == lastE && now - at < 30) return;
+    last = what; lastE = e; at = now;
+    logLine("rede: %s falhou, errno %d (%s), %u seguidas", what, e, strerror(e), g_net.inARow);
+}
 // resposta de modulo na thread do servidor (rotas e MCP usam a mesma)
 static char g_reply[0x100000];
 // medidas do ultimo segundo de stream, mostradas no /status
@@ -385,13 +403,16 @@ inline bool handle(int fd) {
     for (const char* r : risky) blocked = blocked || url == r;
     if (url == "/system/memory") return fail(fd, "410 Gone", "rota removida: derrubava o jogo"), false;
     if (blocked && gameRunning()) return fail(fd, "409 Conflict", "bloqueado: ha um jogo aberto"), false;
+    // /screenshot sem as linhas de etapa por quadro (com step= continua detalhado, para diagnostico)
+    const bool quiet = url == "/screenshot" && param(query, "step").empty();
     // o modulo pode trocar qualquer outra rota, menos as de recuperacao (/status /file /reload /unload /module)
     if (url != "/file") {
         int status = 0;
         const char* type = nullptr;
         size_t size = 0;
         if (url.rfind("/audio/", 0) == 0) return fail(fd, "404 Not Found", "rota interna"), false;
-        if (url != "/stream" && url != "/audio" && moduleRoute(method.c_str(), url.c_str(), query.c_str(), g_reply, sizeof g_reply, false, status, type, size)) {
+        if (url != "/stream" && url != "/audio" && moduleRoute(method.c_str(), url.c_str(), query.c_str(), g_reply, sizeof g_reply, quiet, status, type, size)) {
+            if (quiet && status >= 400) logLine("screenshot falhou: %d %.*s", status, static_cast<int>(size < 200 ? size : 200), g_reply);
             head(fd, (std::to_string(status) + (status < 400 ? " OK" : " Error")).c_str(), type, static_cast<long long>(size));
             sendAll(fd, g_reply, size);
             return false;
@@ -440,14 +461,15 @@ inline bool handle(int fd) {
 
 inline int listenOn(int port) {
     int s = socket(AF_INET, SOCK_STREAM, 0);
-    if (s < 0) return -1;
+    if (s < 0) return netError("socket"), -1;
     int one = 1;
     setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
     sockaddr_in addr {};
     addr.sin_family = AF_INET;
     addr.sin_port = htons(port);
     addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    if (bind(s, reinterpret_cast<sockaddr*>(&addr), sizeof addr) != 0 || listen(s, 2) != 0) { close(s); return -1; }
+    if (bind(s, reinterpret_cast<sockaddr*>(&addr), sizeof addr) != 0) { netError("bind"); close(s); return -1; }
+    if (listen(s, 2) != 0) { netError("listen"); close(s); return -1; }
     return s;
 }
 
@@ -456,17 +478,21 @@ inline bool isLan(uint32_t ip) {
     return (ip >> 24) == 10 || (ip >> 24) == 127 || (ip >> 20) == 0xAC1 || (ip >> 16) == 0xC0A8 || (ip >> 16) == 0xA9FE;
 }
 
-inline void serveOne(int listener) {
+// false = o accept falhou
+inline bool serveOne(int listener) {
     sockaddr_in peer {};
     socklen_t len = sizeof peer;
     int c = accept(listener, reinterpret_cast<sockaddr*>(&peer), &len);
-    if (c < 0) return;
+    if (c < 0) return netError("accept"), false;
+    g_net.requests++;
+    g_net.inARow = 0;
     timeval tv { 10, 0 };
     setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
     setsockopt(c, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
-    if (isLan(ntohl(peer.sin_addr.s_addr)) && handle(c)) return;
+    if (isLan(ntohl(peer.sin_addr.s_addr)) && handle(c)) return true;
     shutdown(c, SHUT_WR);
     close(c);
+    return true;
 }
 
 }  // namespace gb

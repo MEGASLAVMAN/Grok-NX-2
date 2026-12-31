@@ -4,6 +4,12 @@
 
 ## English
 
+### 1.0.1 — not released yet
+- Heartbeat line in the log every 30 s; network errors are logged and the server reconnects
+- Quieter log on `/screenshot`; the previous log is kept as `.old`
+- Built with libkaihen from kaiHEN 1.0.0 (the plugin may use all 8 cores; its threads still run on the default core)
+- Not tested on the console yet
+
 ### 1.0.0 — 2026-12-23
 First official release. Same code as 0.4.0 with the version number changed.
 
@@ -21,6 +27,12 @@ Known limits: no password or token; upload can still overwrite files inside `/at
 Screenshot and live view from a reloadable capture module, game audio at `/audio`, live view up to 10 fps.
 
 ## Português
+
+### 1.0.1 — ainda não lançada
+- Sinal de vida no log a cada 30 s; erros de rede são registrados e o servidor religa
+- Log mais leve no `/screenshot`; o log anterior fica como `.old`
+- Compilada com a libkaihen do kaiHEN 1.0.0 (o plugin pode usar os 8 núcleos; as threads continuam no núcleo padrão)
+- Ainda não testada no console
 
 ### 1.0.0 — 2026-12-23
 Primeira versão oficial. Mesmo código da 0.4.0, só com o número trocado.

@@ -261,6 +261,7 @@ std::string captureSharedJson(bool forceFive) {
     return out;
 }
 bool streamStopping() { return g_streamStop; }
+void streamResume() { g_streamStop = false; }
 // o audio tem thread propria para tocar junto com o video
 static Thread g_audioThread;
 static bool g_audioUsed = false;
@@ -306,7 +307,10 @@ bool startStream(int fd, int fps, const std::string& query) {
 }
 void logLine(const char* fmt, ...) {
     struct stat st {};
-    if (stat(GB_LOG, &st) == 0 && st.st_size > 0x40000) remove(GB_LOG);  // log leve
+    if (stat(GB_LOG, &st) == 0 && st.st_size > 0x40000) {  // log leve, guardando o anterior
+        remove(GB_LOG ".old");
+        rename(GB_LOG, GB_LOG ".old");
+    }
     FILE* f = fopen(GB_LOG, "ab");
     if (!f) return;
     fprintf(f, "[%llu] ", (unsigned long long)seconds());
@@ -337,10 +341,56 @@ Handle g_exitEvent = INVALID_HANDLE;
 bool exitRequested() { return g_exitEvent != INVALID_HANDLE && R_SUCCEEDED(svcWaitSynchronizationSingle(g_exitEvent, 0)); }
 Result handleCommand(u32, const void*, size_t, void*, size_t*, void*) { return MAKERESULT(Module_Libnx, LibnxError_BadInput); }
 
-void serverLoop() {
+// configuracao da rede do plugin; tambem usada pelo vigia para religar
+Result netStart() {
+    SocketInitConfig cfg = {};
+    cfg.tcp_tx_buf_size = 0x8000;
+    cfg.tcp_rx_buf_size = 0x8000;
+    cfg.tcp_tx_buf_max_size = 0x20000;
+    cfg.tcp_rx_buf_max_size = 0x20000;
+    cfg.udp_tx_buf_size = 0x1000;
+    cfg.udp_rx_buf_size = 0x1000;
+    cfg.sb_efficiency = 2;
+    cfg.num_bsd_sessions = 3;
+    cfg.bsd_service_type = BsdServiceType_System;
+    return socketInitialize(&cfg);
+}
+
+// sinal de vida a cada 30 s: se o log parar de receber, o processo morreu ou travou
+void heartbeat(bool netUp, bool listening) {
+    static u64 last = 0;
+    const u64 now = seconds();
+    if (now - last < 30) return;
+    last = now;
+    u64 used = 0, total = 0;
+    svcGetInfo(&used, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0);
+    svcGetInfo(&total, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0);
+    gb::logLine("vivo: %llus, memoria %llu/%llu KB, pedidos %u, erros %u, religadas %u, errno %d, rede %d, escuta %d",
+                (unsigned long long)(now - g_started), (unsigned long long)(used >> 10), (unsigned long long)(total >> 10),
+                gb::g_net.requests, gb::g_net.errors, gb::g_net.restarts, gb::g_net.lastErrno, netUp, listening);
+}
+
+void serverLoop(bool netUp) {
+    constexpr unsigned kMaxInARow = 5;
     int listener = -1;
     u64 last = seconds();
     while (!exitRequested()) {
+        heartbeat(netUp, listener >= 0);
+        // vigia: falhas seguidas (ou rede que nao subiu) reiniciam os sockets do plugin
+        if (!netUp || gb::g_net.inARow >= kMaxInARow) {
+            gb::logLine("rede: reiniciando os sockets do plugin");
+            gb::stopStream();  // as threads de video e audio usam sockets
+            gb::streamResume();
+            if (listener >= 0) { close(listener); listener = -1; }
+            if (netUp) socketExit();
+            svcSleepThread(2000000000LL);
+            const Result rc = netStart();
+            netUp = R_SUCCEEDED(rc);
+            gb::logLine("rede: sockets %s (0x%X)", netUp ? "religados" : "nao subiram", rc);
+            gb::g_net.restarts++;
+            gb::g_net.inARow = 0;
+            if (!netUp) { svcSleepThread(8000000000LL); continue; }
+        }
         // um salto no relogio indica que o console dormiu: o socket antigo pode ter morrido
         u64 now = seconds();
         if (listener >= 0 && now - last > 30) { close(listener); listener = -1; }
@@ -355,12 +405,20 @@ void serverLoop() {
         FD_SET(listener, &set);
         timeval tv { 1, 0 };
         int r = select(listener + 1, &set, nullptr, nullptr, &tv);
-        if (r > 0) { gb::serveOne(listener); last = seconds(); }
-        else if (r < 0) { close(listener); listener = -1; svcSleepThread(1000000000LL); }
+        if (r > 0) {
+            if (!gb::serveOne(listener)) svcSleepThread(1000000000LL);
+            last = seconds();
+        } else if (r < 0) {
+            gb::netError("select");
+            close(listener);
+            listener = -1;
+            svcSleepThread(1000000000LL);
+        }
     }
     if (listener >= 0) close(listener);
     gb::stopStream();
     gb::moduleUnload();
+    if (netUp) socketExit();
 }
 }  // namespace
 
@@ -381,24 +439,9 @@ int main(int, char**) {
     if (R_SUCCEEDED(fsRc)) { fsdevMountSdmc(); mkdir(GB_DIR, 0777); }
     svcSignalEvent(ready);  // antes da rede, que pode demorar
 
-    SocketInitConfig cfg = {};
-    cfg.tcp_tx_buf_size = 0x8000;
-    cfg.tcp_rx_buf_size = 0x8000;
-    cfg.tcp_tx_buf_max_size = 0x20000;
-    cfg.tcp_rx_buf_max_size = 0x20000;
-    cfg.udp_tx_buf_size = 0x1000;
-    cfg.udp_rx_buf_size = 0x1000;
-    cfg.sb_efficiency = 2;
-    cfg.num_bsd_sessions = 3;
-    cfg.bsd_service_type = BsdServiceType_System;
-    Result netRc = socketInitialize(&cfg);
+    Result netRc = netStart();
     gb::logLine("Grok NX 2 " GB_VERSION " iniciado (fs 0x%X, rede 0x%X)", fsRc, netRc);
-    if (R_SUCCEEDED(netRc)) {
-        serverLoop();
-        socketExit();
-    } else {
-        while (!exitRequested()) svcSleepThread(1000000000LL);
-    }
+    serverLoop(R_SUCCEEDED(netRc));
     gb::logLine("encerrado");
     if (R_SUCCEEDED(fsRc)) { fsdevUnmountAll(); fsExit(); }
     pluginServiceStop(&service);
