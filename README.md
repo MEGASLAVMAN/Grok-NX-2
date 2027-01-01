@@ -6,7 +6,7 @@
 
 A kaiHEN plugin for Nintendo Switch 2 that lets AI assistants (Grok, Claude or any other) and scripts have full access to the console, even while a game is running.
 
-> **Security warning:** there is **no password or token**. Any device on your local network can read, write, rename and **delete** files on the SD card and load code modules. Use it only on a network you trust, never expose port 8765 to the internet, and remove the plugin when you are not using it.
+> **Security:** by default there is no password. Since 1.0.1 you can require a token: put it in `/config/grok-nx2/nx2.token` and send it in the `X-NX2-Token` header; `/config/grok-nx2/ips.txt` optionally limits which IPs may connect. Personal files such as `prod.keys` are blocked. Use only on a network you trust and never expose port 8765 to the internet.
 
 ### Routes (HTTP, port 8765, by IP)
 | Route | What it does |
@@ -31,7 +31,7 @@ Endpoint: `http://SWITCH-IP:8765/mcp` (POST only; GET answers 405). Eight tools:
 Video and audio use separate connections, so they are not guaranteed to be in sync. The WAV from `/audio` has no final size (`0xFFFFFFFF`), so some file players will not open a saved copy. Call `/reload` once after boot before using screenshot, stream or audio. Requests from web pages (with `Origin`) are refused. Risky diagnostic routes answer 409 while a game is running. Controller input is **not** supported yet.
 
 ### Install
-1. Copy `grok-loader.nso` to `/kaihen/plugins/grok-loader.nso` (directly in `plugins`, no subfolder).
+1. With kaiHEN 1.0.0, copy `grok-loader.nso` to `/kaihen/plugins/grok-loader/grok-loader.nso`, or extract the release zip to the SD card root.
 2. Copy `module.elf` to `/kaihen/grok/module.elf`.
 3. Reboot the Switch and run kaiHEN.
 
@@ -43,7 +43,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the version history.
 devkitPro with libounce, then `sh build.sh`.
 
 ### Status
-v1.0.0 is the first official release. Tested on firmware 23.0.1 with kaiHEN 20261201.1:
+v1.0.1 adds the optional token and was tested on 23.0.1 with kaiHEN 1.0.0. v1.0.0 was the first official release. Tested on firmware 23.0.1 with kaiHEN 20261201.1:
 - MCP with all 8 tools (`status`, `list_files`, `read_file`, `write_file`, `delete`, `rename`, `screenshot`, `reload_module`)
 - hot reload of `module.elf` without rebooting
 - `/audio` in real time, clean sound
@@ -53,7 +53,7 @@ v1.0.0 is the first official release. Tested on firmware 23.0.1 with kaiHEN 2026
 
 Plugin para kaiHEN no Nintendo Switch 2 que dá a assistentes de IA (Grok, Claude ou qualquer outra) e scripts acesso total ao console, inclusive com jogo aberto.
 
-> **Aviso de segurança:** **não há senha nem token**. Qualquer aparelho da sua rede local pode ler, gravar, renomear e **apagar** arquivos no cartão SD e carregar módulos de código. Use só em rede de confiança, nunca abra a porta 8765 para a internet e remova o plugin quando não estiver usando.
+> **Segurança:** por padrão não há senha. Desde a 1.0.1 você pode exigir um token: grave-o em `/config/grok-nx2/nx2.token` e envie no cabeçalho `X-NX2-Token`; `/config/grok-nx2/ips.txt` limita, se quiser, quais IPs podem conectar. Arquivos pessoais como `prod.keys` são bloqueados. Use só em rede de confiança e nunca abra a porta 8765 para a internet.
 
 ### Rotas (HTTP, porta 8765, pelo IP)
 | Rota | O que faz |
@@ -78,7 +78,7 @@ Endereço: `http://IP-DO-SWITCH:8765/mcp` (só POST; GET responde 405). Oito fer
 Imagem e som vão em conexões separadas, então a sincronia não é garantida. O WAV do `/audio` não tem tamanho final (`0xFFFFFFFF`), por isso alguns players não abrem uma cópia salva. Chame `/reload` uma vez depois do boot antes de usar print, ao vivo ou som. Pedidos de páginas web (com `Origin`) são recusados. Rotas de diagnóstico arriscadas respondem 409 com jogo aberto. Controle do console **ainda não existe**.
 
 ### Instalação
-1. Copie `grok-loader.nso` para `/kaihen/plugins/grok-loader.nso` (direto em `plugins`, sem subpasta).
+1. No kaiHEN 1.0.0, copie `grok-loader.nso` para `/kaihen/plugins/grok-loader/grok-loader.nso`, ou extraia o zip da release na raiz do cartão.
 2. Copie `module.elf` para `/kaihen/grok/module.elf`.
 3. Reinicie o Switch e rode o kaiHEN.
 
@@ -90,7 +90,7 @@ Histórico de versões em [CHANGELOG.md](CHANGELOG.md).
 devkitPro com libounce, depois `sh build.sh`.
 
 ### Situação
-A v1.0.0 é a primeira versão oficial. Testada no firmware 23.0.1 com kaiHEN 20261201.1:
+A 1.0.1 traz o token opcional e foi testada no 23.0.1 com kaiHEN 1.0.0. A v1.0.0 foi a primeira versão oficial. Testada no firmware 23.0.1 com kaiHEN 20261201.1:
 - MCP com as 8 ferramentas (`status`, `list_files`, `read_file`, `write_file`, `delete`, `rename`, `screenshot`, `reload_module`)
 - recarga do `module.elf` sem reiniciar o console
 - `/audio` em tempo real, som limpo

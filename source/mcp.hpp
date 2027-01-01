@@ -21,7 +21,7 @@ inline bool safePath(std::string p, std::string& full) {
             return false;
         out += "/" + seg;
     }
-    if (out.empty()) return false;
+    if (out.empty() || secretPath(out)) return false;
     full = std::string(GB_ROOT) + out;
     return true;
 }
@@ -223,6 +223,7 @@ inline std::string callTool(const std::string& name, const Json& a) {
     if (name == "reload_module") return textResult(moduleLoad(""), false);
     if (name == "delete") return removePath(path, error) == 200 ? textResult("apagado", false) : textResult(error, true);
     if (name == "rename") return renamePath(path, a.at("to").str, error) == 200 ? textResult("renomeado", false) : textResult(error, true);
+    if (!path.empty() && secretPath(path)) return textResult("arquivo protegido", true);
     if (name == "list_files") {
         const std::string full = sdPath(path.empty() ? "/" : path);
         DIR* d = opendir((full + "/").c_str());

@@ -15,6 +15,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <initializer_list>
 
 #ifndef GB_ROOT
 #define GB_ROOT "sdmc:"
@@ -26,6 +27,8 @@
 #ifndef MSG_NOSIGNAL
 #define MSG_NOSIGNAL 0
 #endif
+
+#include "guard.hpp"
 
 namespace gb {
 
@@ -364,7 +367,7 @@ inline void mcpRequest(int fd, const std::string& h, const char* extra, size_t e
 }
 
 // true = o socket passou para a thread do stream
-inline bool handle(int fd) {
+inline bool handle(int fd, bool loopback = false) {
     static char req[0x2000];
     size_t used = 0;
     char* end = nullptr;
@@ -377,6 +380,8 @@ inline bool handle(int fd) {
         end = strstr(req, "\r\n\r\n");
     }
     std::string h(req, end + 2);
+    if (!loopback && !tokenOk(headerValue(h, "X-NX2-Token")))
+        return fail(fd, "401 Unauthorized", "token necessario"), false;
     size_t a = h.find(' '), b = h.find(' ', a + 1);
     if (a == std::string::npos || b == std::string::npos) return fail(fd, "400 Bad Request", "pedido invalido"), false;
     std::string method = h.substr(0, a), url = h.substr(a + 1, b - a - 1), query;
@@ -387,6 +392,7 @@ inline bool handle(int fd) {
     if (!headerValue(h, "Origin").empty() || host.find_first_not_of("0123456789.:") != std::string::npos)
         return fail(fd, "403 Forbidden", "use curl ou script, pelo IP do console"), false;
     std::string path = param(query, "path");
+    if (!path.empty() && secretPath(path)) return fail(fd, "403 Forbidden", "arquivo protegido"), false;
     if (method == "GET" && url == "/status") return reply(fd, "200 OK", statusJson()), false;
     if (method == "GET" && url == "/files") return listDir(fd, path.empty() ? "/" : path), false;
     if (method == "GET" && (url == "/file" || url == "/logs")) {
@@ -489,7 +495,8 @@ inline bool serveOne(int listener) {
     timeval tv { 10, 0 };
     setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
     setsockopt(c, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
-    if (isLan(ntohl(peer.sin_addr.s_addr)) && handle(c)) return true;
+    if (isLan(ntohl(peer.sin_addr.s_addr)) && allowedPeer(ntohl(peer.sin_addr.s_addr)) &&
+        handle(c, (ntohl(peer.sin_addr.s_addr) >> 24) == 127)) return true;
     shutdown(c, SHUT_WR);
     close(c);
     return true;

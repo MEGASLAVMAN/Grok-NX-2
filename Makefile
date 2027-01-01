@@ -1,5 +1,5 @@
-# grok-loader (Grok NX 2): sh build.sh  ->  grok-loader.nso e module/module.elf
-# Instalar em sdmc:/kaihen/plugins/grok-loader.nso (remover o grok-bridge.nso antigo)
+# grok-loader: sh build.sh  ->  grok-loader.nso e module/*.elf
+# Instalar em sdmc:/kaihen/plugins/grok-loader.nso (substitui o grok-bridge.nso)
 .SUFFIXES:
 ifeq ($(strip $(DEVKITPRO)),)
 $(error "Defina DEVKITPRO")
